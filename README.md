@@ -25,7 +25,7 @@ venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-## *Running**
+## **Running**
 
 ### Run the Annotation Script
 You must pass the image folder and CSV path as command-line arguments:

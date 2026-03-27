@@ -1,58 +1,84 @@
-import cv2
+import tkinter as tk
+from tkinter import messagebox
+from PIL import Image, ImageTk
 import os
 import csv
 import argparse
 
-# --- Parse command-line arguments ---
+# ----------------- Parse CLI arguments -----------------
 parser = argparse.ArgumentParser(description="Annotate line images from D2R tooltips")
 parser.add_argument("--images", required=True, help="Folder containing line images")
 parser.add_argument("--csv", required=True, help="CSV file to store annotations")
 args = parser.parse_args()
 
-image_folder = args.images
-csv_file = args.csv
-
-# --- Check folders exist ---
-if not os.path.exists(image_folder):
-    raise ValueError(f"Image folder does not exist: {image_folder}")
+IMAGE_FOLDER = args.images
+CSV_FILE = args.csv
 
 # Create parent folder for CSV if it doesn't exist
-os.makedirs(os.path.dirname(csv_file), exist_ok=True)
+os.makedirs(os.path.dirname(CSV_FILE), exist_ok=True)
 
-# --- Load already annotated images to resume ---
-annotated = set()
-if os.path.exists(csv_file):
-    with open(csv_file, newline='', encoding='utf-8') as f:
+# ----------------- Load images -----------------
+images = sorted([f for f in os.listdir(IMAGE_FOLDER) if f.lower().endswith(('.png', '.jpg', '.bmp'))])
+annotations = {}
+if os.path.exists(CSV_FILE):
+    with open(CSV_FILE, newline='', encoding='utf-8') as f:
         reader = csv.reader(f)
         for row in reader:
             if row:
-                annotated.add(row[0])
+                annotations[row[0]] = row[1]
 
-# --- Open CSV for appending ---
-with open(csv_file, 'a', newline='', encoding='utf-8') as f:
-    writer = csv.writer(f)
-    
-    # Get all images sorted
-    images = sorted([fn for fn in os.listdir(image_folder) if fn.lower().endswith(('.png', '.jpg', '.bmp'))])
+# ----------------- GUI -----------------
+class Annotator(tk.Tk):
+    def __init__(self, images):
+        super().__init__()
+        self.title("D2R Line Image Annotator")
+        self.images = images
+        self.index = 0
 
-    for img_name in images:
-        if img_name in annotated:
-            continue  # skip already annotated
+        self.img_label = tk.Label(self)
+        self.img_label.pack()
 
-        img_path = os.path.join(image_folder, img_name)
-        img = cv2.imread(img_path)
-        if img is None:
-            print(f"Warning: Failed to load {img_path}, skipping.")
-            continue
+        self.entry = tk.Entry(self, width=50)
+        self.entry.pack()
+        self.entry.bind("<Return>", self.save_and_next)
 
-        cv2.imshow('Line Image', img)
-        cv2.waitKey(1)  # Needed to render the image
+        self.status = tk.Label(self, text="")
+        self.status.pack()
 
-        # --- Input annotation ---
-        text = input(f"Enter text for {img_name}: ").strip()
+        self.load_image()
 
-        # --- Save to CSV ---
-        writer.writerow([img_name, text])
-        f.flush()  # ensure it is written
+    def load_image(self):
+        if self.index >= len(self.images):
+            messagebox.showinfo("Done", "All images annotated!")
+            self.destroy()
+            return
 
-        cv2.destroyAllWindows()
+        img_name = self.images[self.index]
+        if img_name in annotations:
+            self.index += 1
+            self.load_image()
+            return
+
+        img_path = os.path.join(IMAGE_FOLDER, img_name)
+        pil_img = Image.open(img_path)
+        tk_img = ImageTk.PhotoImage(pil_img)
+        self.img_label.configure(image=tk_img)
+        self.img_label.image = tk_img
+        self.entry.delete(0, tk.END)
+        self.status.config(text=f"{self.index+1}/{len(self.images)}: {img_name}")
+        self.entry.focus()
+
+    def save_and_next(self, event=None):
+        text = self.entry.get().strip()
+        img_name = self.images[self.index]
+        if text:
+            annotations[img_name] = text
+            with open(CSV_FILE, "a", newline="", encoding="utf-8") as f:
+                writer = csv.writer(f)
+                writer.writerow([img_name, text])
+        self.index += 1
+        self.load_image()
+
+# ----------------- Run -----------------
+app = Annotator(images)
+app.mainloop()

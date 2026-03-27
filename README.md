@@ -1,8 +1,19 @@
 # d2r-line-annotator
 
-A small Python tool to annotate line images from Diablo 2 Resurrected tooltips.  
-Each line image is displayed via the terminal, and you type the text for it.  
-Annotations are saved to a CSV file.
+A simple GUI tool for annotating line images from Diablo 2 Resurrected tooltips.
+
+Each image is displayed, and you type the corresponding text into an input box.  
+Annotations are saved to a CSV file and progress is automatically preserved.
+
+---
+
+## **Features**
+
+- Image-based annotation with a simple GUI  
+- Press **Enter** to save and move to the next image  
+- Automatically skips already annotated images  
+- Progress is saved instantly to CSV  
+- Displays current progress and filename  
 
 ---
 
@@ -30,9 +41,5 @@ pip install -r requirements.txt
 ### Run the Annotation Script
 You must pass the image folder and CSV path as command-line arguments:
 ```bash
-python annotate_lines.py --images "C:\path\to\line_images" --csv "C:\path\to\annotations\line_annotations.csv"
+python run.py --images "C:\path\to\line_images" --csv "C:\path\to\annotations\line_annotations.csv"
 ```
-
-For each image, type the text line and press Enter.
-Annotations are appended to the CSV.
-Already annotated images are skipped automatically if you stop and restart.
